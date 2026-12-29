@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(RolesPermisosSeeder::class);
+        $this->call([RolesPermisosSeeder::class, CanalCaptacionSeeder::class]);
 
         // La contraseña solo se asigna al crearlo: volver a sembrar no la restablece
         $admin = User::firstOrCreate(

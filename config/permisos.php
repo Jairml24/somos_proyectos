@@ -21,6 +21,28 @@ return [
         ],
     ],
 
+    'proveedores' => [
+        'etiqueta' => 'Proveedores',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
+
+    'profesionales' => [
+        'etiqueta' => 'Profesionales',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
+
     'usuarios' => [
         'etiqueta' => 'Usuarios',
         'permisos' => [

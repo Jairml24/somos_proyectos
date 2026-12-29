@@ -11,6 +11,9 @@ export const navigation = [
         icon: FolderOpen,
         children: [
             { label: "Clientes", route: "clientes.index", permiso: "clientes.ver" },
+            { label: "Canales de captación", route: "canales.index", permiso: "canales.ver" },
+            { label: "Proveedores", route: "proveedores.index", permiso: "proveedores.ver" },
+            { label: "Profesionales", route: "profesionales.index", permiso: "profesionales.ver" },
         ],
     },
     {

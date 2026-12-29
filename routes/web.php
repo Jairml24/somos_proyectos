@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\ProfesionalController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\CanalCaptacionController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -27,6 +30,42 @@ Route::middleware('auth')->group(function () {
         ->name('clientes.estado')->middleware('can:clientes.estado');
     Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])
         ->name('clientes.destroy')->middleware('can:clientes.eliminar');
+
+        // Canales de captaci贸n
+    Route::get('/canales-captacion', [CanalCaptacionController::class, 'index'])
+        ->name('canales.index')->middleware('can:canales.ver');
+    Route::post('/canales-captacion', [CanalCaptacionController::class, 'store'])
+        ->name('canales.store')->middleware('can:canales.crear');
+    Route::put('/canales-captacion/{canal}', [CanalCaptacionController::class, 'update'])
+        ->name('canales.update')->middleware('can:canales.editar');
+    Route::patch('/canales-captacion/{canal}/estado', [CanalCaptacionController::class, 'toggleEstado'])
+        ->name('canales.estado')->middleware('can:canales.estado');
+    Route::delete('/canales-captacion/{canal}', [CanalCaptacionController::class, 'destroy'])
+        ->name('canales.destroy')->middleware('can:canales.eliminar');
+
+    // Proveedores
+    Route::get('/proveedores', [ProveedorController::class, 'index'])
+        ->name('proveedores.index')->middleware('can:proveedores.ver');
+    Route::post('/proveedores', [ProveedorController::class, 'store'])
+        ->name('proveedores.store')->middleware('can:proveedores.crear');
+    Route::put('/proveedores/{proveedor}', [ProveedorController::class, 'update'])
+        ->name('proveedores.update')->middleware('can:proveedores.editar');
+    Route::patch('/proveedores/{proveedor}/estado', [ProveedorController::class, 'toggleEstado'])
+        ->name('proveedores.estado')->middleware('can:proveedores.estado');
+    Route::delete('/proveedores/{proveedor}', [ProveedorController::class, 'destroy'])
+        ->name('proveedores.destroy')->middleware('can:proveedores.eliminar');
+
+    // Profesionales
+    Route::get('/profesionales', [ProfesionalController::class, 'index'])
+        ->name('profesionales.index')->middleware('can:profesionales.ver');
+    Route::post('/profesionales', [ProfesionalController::class, 'store'])
+        ->name('profesionales.store')->middleware('can:profesionales.crear');
+    Route::put('/profesionales/{profesional}', [ProfesionalController::class, 'update'])
+        ->name('profesionales.update')->middleware('can:profesionales.editar');
+    Route::patch('/profesionales/{profesional}/estado', [ProfesionalController::class, 'toggleEstado'])
+        ->name('profesionales.estado')->middleware('can:profesionales.estado');
+    Route::delete('/profesionales/{profesional}', [ProfesionalController::class, 'destroy'])
+        ->name('profesionales.destroy')->middleware('can:profesionales.eliminar');
 
     // Usuarios
     Route::get('/usuarios', [UserController::class, 'index'])
