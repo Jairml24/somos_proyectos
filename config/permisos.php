@@ -10,6 +10,17 @@
  * La pantalla de Roles lee este archivo para mostrar las casillas agrupadas.
  */
 return [
+    'clientes' => [
+        'etiqueta' => 'Clientes',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
+
     'usuarios' => [
         'etiqueta' => 'Usuarios',
         'permisos' => [

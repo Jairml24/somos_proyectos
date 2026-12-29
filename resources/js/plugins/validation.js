@@ -6,6 +6,7 @@ import {
     min,
     max,
     numeric,
+    digits,
     confirmed,
 } from "@vee-validate/rules";
 import { localize, setLocale } from "@vee-validate/i18n";
@@ -15,6 +16,7 @@ defineRule("email", email);
 defineRule("min", min);
 defineRule("max", max);
 defineRule("numeric", numeric);
+defineRule("digits", digits);
 defineRule("confirmed", confirmed);
 
 configure({
@@ -25,6 +27,7 @@ configure({
             min: "El campo {field} debe tener al menos 0:{length} caracteres",
             max: "El campo {field} no debe superar los 0:{length} caracteres",
             numeric: "Solo se permiten números",
+            digits: "El campo {field} debe tener 0:{length} dígitos",
             confirmed: "No coincide con el campo anterior",
         },
     }),

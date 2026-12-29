@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
@@ -14,6 +15,18 @@ Route::middleware('auth')->group(function () {
         ->name('profile.edit');
     Route::patch('/perfil', [ProfileController::class, 'update'])
         ->name('profile.update');
+
+    // Clientes
+    Route::get('/clientes', [ClienteController::class, 'index'])
+        ->name('clientes.index')->middleware('can:clientes.ver');
+    Route::post('/clientes', [ClienteController::class, 'store'])
+        ->name('clientes.store')->middleware('can:clientes.crear');
+    Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])
+        ->name('clientes.update')->middleware('can:clientes.editar');
+    Route::patch('/clientes/{cliente}/estado', [ClienteController::class, 'toggleEstado'])
+        ->name('clientes.estado')->middleware('can:clientes.estado');
+    Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])
+        ->name('clientes.destroy')->middleware('can:clientes.eliminar');
 
     // Usuarios
     Route::get('/usuarios', [UserController::class, 'index'])
