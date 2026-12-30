@@ -1,0 +1,239 @@
+<script setup>
+    import { computed, ref } from "vue";
+    import { useForm } from "@inertiajs/vue3";
+    import { ChevronLeft, ChevronRight, Clock, MapPin, Plus } from "lucide-vue-next";
+    import AppLayout from "@/Layouts/AppLayout.vue";
+    import VButton from "@/Components/VButton.vue";
+    import VInput from "@/Components/VInput.vue";
+    import VSelect from "@/Components/VSelect.vue";
+    import VForm from "@/Components/VForm.vue";
+    import VModal from "@/Components/VModal.vue";
+    import VConfirm from "@/Components/VConfirm.vue";
+    import VBuscador from "@/Components/VBuscador.vue";
+    import ClienteModal from "@/Components/ClienteModal.vue";
+    import { usePermisos } from "@/composables/usePermisos";
+
+    const props = defineProps({
+        reuniones: { type: Array, required: true },
+        clientes: { type: Array, required: true },
+    });
+
+    const { can } = usePermisos();
+    const mostrarCliente = ref(false);
+
+
+    // Fecha local YYYY-MM-DD (toISOString cambiaría el día por la zona horaria)
+    const iso = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const hoy = iso(new Date());
+    const dia = (f) => f.slice(0, 10);
+
+    const mes = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    const elegido = ref(hoy);
+
+    const tituloMes = computed(() => mes.value.toLocaleDateString("es-PE", { month: "long", year: "numeric" }));
+    const tituloDia = computed(() =>
+        new Date(`${elegido.value}T00:00`).toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" }),
+    );
+
+    const porDia = computed(() => {
+        const grupos = {};
+        for (const r of props.reuniones) (grupos[dia(r.fecha)] ??= []).push(r);
+        return grupos;
+    });
+
+    // 6 semanas empezando en lunes
+    const celdas = computed(() => {
+        const y = mes.value.getFullYear();
+        const m = mes.value.getMonth();
+        const desfase = (mes.value.getDay() + 6) % 7;
+        return Array.from({ length: 42 }, (_, i) => {
+            const d = new Date(y, m, 1 - desfase + i);
+            return { fecha: iso(d), numero: d.getDate(), delMes: d.getMonth() === m };
+        });
+    });
+
+    function moverMes(n) {
+        mes.value = new Date(mes.value.getFullYear(), mes.value.getMonth() + n, 1);
+    }
+
+    function irHoy() {
+        mes.value = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        elegido.value = hoy;
+    }
+
+    // ---------- Formulario ----------
+    const vacio = { cliente_id: "", titulo: "", fecha: "", hora_inicio: "09:00", hora_fin: "10:00", lugar: "", apuntes: "" };
+    const form = useForm({ ...vacio });
+    const mostrarForm = ref(false);
+    const editando = ref(null);
+    const formKey = ref(0);
+    const buscar = ref("");
+
+    const opcionesCliente = computed(() =>
+        props.clientes
+            .filter((c) => c.activo || c.id === form.cliente_id)
+            .map((c) => ({ value: c.id, label: c.nombre, detalle: c.numero_documento })),
+    );
+
+
+    function clienteCreado(numero) {
+        const nuevo = props.clientes
+            .filter((c) => c.numero_documento === numero)
+            .sort((a, b) => b.id - a.id)[0];
+
+        if (nuevo) form.cliente_id = nuevo.id;
+    }
+
+    function abrirForm(r = null) {
+        editando.value = r?.id ?? null;
+        const datos = Object.fromEntries(Object.keys(vacio).map((k) => [k, r ? r[k] ?? "" : vacio[k]]));
+        datos.fecha = r ? dia(r.fecha) : elegido.value;
+        form.defaults(datos);
+        form.reset();
+        form.clearErrors();
+        buscar.value = "";
+        formKey.value++;
+        mostrarForm.value = true;
+    }
+
+    function guardar() {
+        const opciones = {
+            preserveScroll: true,
+            onSuccess: () => {
+                elegido.value = form.fecha;
+                mes.value = new Date(`${form.fecha.slice(0, 7)}-01T00:00`);
+                mostrarForm.value = false;
+            },
+        };
+
+        if (editando.value) form.put(route("agenda.update", editando.value), opciones);
+        else form.post(route("agenda.store"), opciones);
+    }
+
+    // ---------- Eliminar ----------
+    const seleccionada = ref(null);
+    const mostrarEliminar = ref(false);
+    const accion = useForm({});
+
+    function pedirEliminar(r) {
+        seleccionada.value = r;
+        mostrarEliminar.value = true;
+    }
+
+    function eliminar() {
+        accion.delete(route("agenda.destroy", seleccionada.value.id), {
+            preserveScroll: true,
+            onSuccess: () => (mostrarEliminar.value = false),
+        });
+    }
+</script>
+
+<template>
+    <AppLayout title="Agenda">
+        <div class="grid gap-4 lg:grid-cols-[1fr_20rem]">
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <header class="mb-4 flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-semibold capitalize text-slate-900">{{ tituloMes }}</h2>
+                    <div class="flex items-center gap-1">
+                        <button type="button" class="rounded-lg p-2 hover:bg-slate-100" aria-label="Mes anterior" @click="moverMes(-1)">
+                            <ChevronLeft :size="18" />
+                        </button>
+                        <VButton variant="secondary" @click="irHoy">Hoy</VButton>
+                        <button type="button" class="rounded-lg p-2 hover:bg-slate-100" aria-label="Mes siguiente" @click="moverMes(1)">
+                            <ChevronRight :size="18" />
+                        </button>
+                    </div>
+                </header>
+
+                <div class="grid grid-cols-7 pb-2 text-center text-xs font-semibold uppercase text-slate-400">
+                    <span v-for="d in ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']" :key="d">{{ d }}</span>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1">
+                    <button
+                        v-for="c in celdas"
+                        :key="c.fecha"
+                        type="button"
+                        class="flex min-h-16 min-w-0 flex-col items-stretch gap-1 rounded-xl border p-1.5 text-left transition sm:min-h-24"
+                        :class="[
+                            c.fecha === elegido ? 'border-primary-500 ring-2 ring-primary-500/20' : 'border-slate-100 hover:bg-slate-50',
+                            c.delMes ? 'text-slate-700' : 'bg-slate-50 text-slate-300',
+                        ]"
+                        @click="elegido = c.fecha"
+                    >
+                        <span
+                            class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold"
+                            :class="{ 'bg-primary-600 text-white': c.fecha === hoy }"
+                        >
+                            {{ c.numero }}
+                        </span>
+                        <span
+                            v-for="r in (porDia[c.fecha] ?? []).slice(0, 2)"
+                            :key="r.id"
+                            class="truncate rounded-md bg-primary-50 px-1.5 py-0.5 text-[11px] font-medium text-primary-700"
+                        >
+                            {{ r.hora_inicio }} <span class="hidden sm:inline">{{ r.cliente }}</span>
+                        </span>
+                        <span v-if="(porDia[c.fecha]?.length ?? 0) > 2" class="text-[11px] text-slate-400">
+                            +{{ porDia[c.fecha].length - 2 }} más
+                        </span>
+                    </button>
+                </div>
+            </section>
+
+            <aside class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h3 class="mb-3 font-semibold capitalize text-slate-900">{{ tituloDia }}</h3>
+                <VButton v-if="can('agenda.crear')" variant="success" class="mb-4 inline-flex w-full items-center justify-center gap-2" @click="abrirForm()">
+                    <Plus :size="16" /> Agendar reunión
+                </VButton>
+
+                <p v-if="!porDia[elegido]" class="text-sm text-slate-400">No hay reuniones este día.</p>
+
+                <article v-for="r in porDia[elegido]" :key="r.id" class="mb-3 rounded-xl border-l-4 border-primary-500 bg-slate-50 p-3 text-sm">
+                    <p class="flex items-center gap-1.5 text-xs font-semibold text-primary-700">
+                        <Clock :size="13" /> {{ r.hora_inicio }} – {{ r.hora_fin }}
+                    </p>
+                    <p class="mt-1 font-semibold text-slate-900">{{ r.titulo }}</p>
+                    <p class="text-slate-600">{{ r.cliente }}<span v-if="r.telefono"> · {{ r.telefono }}</span></p>
+                    <p v-if="r.lugar" class="mt-1 flex items-center gap-1.5 text-slate-500"><MapPin :size="13" /> {{ r.lugar }}</p>
+                    <p v-if="r.apuntes" class="mt-2 whitespace-pre-line text-slate-600">{{ r.apuntes }}</p>
+                    <div class="mt-2 flex gap-3 text-xs font-semibold">
+                        <button v-if="can('agenda.editar')" type="button" class="text-primary-700" @click="abrirForm(r)">Editar</button>
+                        <button v-if="can('agenda.eliminar')" type="button" class="text-red-600" @click="pedirEliminar(r)">Eliminar</button>
+                    </div>
+                </article>
+            </aside>
+        </div>
+
+        <VModal v-model="mostrarForm" size="lg" :title="editando ? 'Editar reunión' : 'Agendar reunión'">
+            <VForm id="form-reunion" :key="formKey" class="grid gap-4 sm:grid-cols-3" @submit="guardar">
+                <div class="flex items-start gap-2 sm:col-span-3">
+                    <VBuscador class="min-w-0 flex-1" label="Cliente" name="cliente_id" rules="required" :options="opcionesCliente" v-model="form.cliente_id" :server-error="form.errors.cliente_id" />
+                    <VButton v-if="can('clientes.crear')" variant="secondary" type="button" class="mt-[1.6rem] shrink-0" @click="mostrarCliente = true">
+                        + Nuevo
+                    </VButton>
+                </div>
+                <VInput class="sm:col-span-3" label="Asunto" name="titulo" rules="required|max:150" v-model="form.titulo" :server-error="form.errors.titulo" />
+                <VInput label="Fecha" name="fecha" type="date" rules="required" v-model="form.fecha" :server-error="form.errors.fecha" />
+                <VInput label="Desde" name="hora_inicio" type="time" rules="required" v-model="form.hora_inicio" :server-error="form.errors.hora_inicio" />
+                <VInput label="Hasta" name="hora_fin" type="time" rules="required" v-model="form.hora_fin" :server-error="form.errors.hora_fin" />
+                <VInput class="sm:col-span-3" label="Lugar (opcional)" name="lugar" rules="max:150" v-model="form.lugar" :server-error="form.errors.lugar" />
+                <label class="text-sm font-medium text-gray-700 sm:col-span-3">
+                    Apuntes (¿de qué tratará?)
+                    <textarea v-model="form.apuntes" rows="4" maxlength="2000" class="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal"></textarea>
+                    <span v-if="form.errors.apuntes" class="text-red-500">{{ form.errors.apuntes }}</span>
+                </label>
+            </VForm>
+
+            <template #footer>
+                <VButton variant="secondary" @click="mostrarForm = false">Cancelar</VButton>
+                <VButton variant="success" type="submit" form="form-reunion" :disabled="form.processing">Guardar</VButton>
+            </template>
+        </VModal>
+        <ClienteModal v-model="mostrarCliente" @creado="clienteCreado" />
+        <VConfirm v-model="mostrarEliminar" title="Eliminar reunión" confirm-text="Eliminar" :loading="accion.processing" @confirm="eliminar">
+            Se eliminará la reunión <span class="font-semibold">{{ seleccionada?.titulo }}</span>.
+        </VConfirm>
+    </AppLayout>
+</template>

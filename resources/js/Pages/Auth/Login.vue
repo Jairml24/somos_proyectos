@@ -66,10 +66,10 @@ const cuadricula = (color) => ({
                 </div>
 
                 <h1 class="mt-10 max-w-md text-4xl font-light tracking-tight text-white lg:text-5xl">
-                     Somos Proyectos
+                    Pakamuros Soft
                 </h1>
                 <div class="mt-5 h-0.5 w-16 bg-amber-400"></div>
-                <p class="mt-5 text-sm text-slate-300">Estudio de Arquitectura</p>
+                <!-- <p class="mt-5 text-sm text-slate-300">Estudio de Arquitectura</p> -->
             </div>
         </section>
 

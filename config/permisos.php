@@ -63,4 +63,14 @@ return [
             'eliminar' => 'Eliminar',
         ],
     ],
+
+        'agenda' => [
+        'etiqueta' => 'Agenda',
+        'permisos' => [
+            'ver' => 'Ver calendario',
+            'crear' => 'Agendar',
+            'editar' => 'Editar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
 ];
