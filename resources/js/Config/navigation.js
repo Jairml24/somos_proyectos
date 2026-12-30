@@ -1,4 +1,4 @@
-import { CalendarDays, FolderOpen, LayoutDashboard, ShieldCheck } from "lucide-vue-next";
+import { CalendarDays, FolderOpen, LayoutDashboard, ShieldCheck,Building2 } from "lucide-vue-next";
 
     
 // Un link normal:      { label, route, icon, permiso? }
@@ -18,6 +18,7 @@ export const navigation = [
             { label: "Profesionales", route: "profesionales.index", permiso: "profesionales.ver" },
         ],
     },
+    { label: "Empresa", route: "empresa.index", icon: Building2, permiso: "empresa.ver" },
     {
         label: "Seguridad",
         icon: ShieldCheck,

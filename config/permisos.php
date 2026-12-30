@@ -64,13 +64,21 @@ return [
         ],
     ],
 
-        'agenda' => [
+    'agenda' => [
         'etiqueta' => 'Agenda',
         'permisos' => [
             'ver' => 'Ver calendario',
             'crear' => 'Agendar',
             'editar' => 'Editar',
             'eliminar' => 'Eliminar',
+        ],
+    ],
+
+    'empresa' => [
+        'etiqueta' => 'Datos de la empresa',
+        'permisos' => [
+            'ver' => 'Ver',
+            'editar' => 'Editar',
         ],
     ],
 ];

@@ -8,6 +8,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\CanalCaptacionController;
 use App\Http\Controllers\ReunionController;
+use App\Http\Controllers\EmpresaController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -99,6 +100,12 @@ Route::middleware('auth')->group(function () {
         ->name('agenda.update')->middleware('can:agenda.editar');
     Route::delete('/agenda/{reunion}', [ReunionController::class, 'destroy'])
         ->name('agenda.destroy')->middleware('can:agenda.eliminar');
+
+      // Empresa
+    Route::get('/empresa', [EmpresaController::class, 'index'])
+        ->name('empresa.index')->middleware('can:empresa.ver');
+    Route::put('/empresa', [EmpresaController::class, 'update'])
+        ->name('empresa.update')->middleware('can:empresa.editar');
 });
 
 require __DIR__ . '/auth.php';
