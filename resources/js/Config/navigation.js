@@ -29,6 +29,7 @@ export const navigation = [
         children: [
             { label: "Usuarios", route: "usuarios.index", permiso: "usuarios.ver" },
             { label: "Roles", route: "roles.index", permiso: "roles.ver" },
+            { label: "Backups", route: "backups.index", permiso: "backups.ver" },
         ],
     },
 ];

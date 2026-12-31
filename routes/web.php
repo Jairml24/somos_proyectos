@@ -13,6 +13,7 @@ use App\Http\Controllers\UbicacionController;
 use App\Http\Controllers\TipoProyectoController;
 use App\Http\Controllers\TipoTerrenoController;
 use App\Http\Controllers\FormaPagoController;
+use App\Http\Controllers\BackupController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -154,6 +155,23 @@ Route::middleware('auth')->group(function () {
         ->name('empresa.index')->middleware('can:empresa.ver');
     Route::put('/empresa', [EmpresaController::class, 'update'])
         ->name('empresa.update')->middleware('can:empresa.editar');
+
+
+
+            // Backups
+    Route::get('/backups', [BackupController::class, 'index'])
+        ->name('backups.index')->middleware('can:backups.ver');
+
+    Route::post('/backups', [BackupController::class, 'store'])
+        ->name('backups.store')->middleware('can:backups.crear');
+
+    Route::get('/backups/{filename}/download', [BackupController::class, 'download'])
+        ->where('filename', '[A-Za-z0-9._-]+')
+        ->name('backups.download')->middleware('can:backups.descargar');
+
+    Route::delete('/backups/{filename}', [BackupController::class, 'destroy'])
+        ->where('filename', '[A-Za-z0-9._-]+')
+        ->name('backups.destroy')->middleware('can:backups.eliminar');
 });
 
 require __DIR__ . '/auth.php';

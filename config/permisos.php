@@ -129,4 +129,14 @@ return [
             'editar' => 'Editar',
         ],
     ],
+
+    'backups' => [
+        'etiqueta' => 'Copias de seguridad',
+        'permisos' => [
+            'ver' => 'Ver historial',
+            'crear' => 'Generar backup',
+            'descargar' => 'Descargar backup',
+            'eliminar' => 'Eliminar backup',
+        ],
+    ],
 ];

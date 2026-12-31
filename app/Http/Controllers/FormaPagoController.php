@@ -6,10 +6,10 @@ use App\Models\FormaPago;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\DB;
 
 class FormaPagoController extends Controller
 {
@@ -34,23 +34,9 @@ class FormaPagoController extends Controller
         return back()->with('success', 'Forma de pago actualizada correctamente.');
     }
 
-    private function guardar(FormaPago $forma, array $datos): void
-    {
-        DB::transaction(function () use ($forma, $datos) {
-            $forma->fill(['nombre' => $datos['nombre']])->save();
-            $forma->cuotas()->delete();
-
-            foreach (array_values($datos['cuotas']) as $i => $cuota) {
-                $forma->cuotas()->create(['numero' => $i + 1, 'porcentaje' => $cuota['porcentaje']]);
-            }
-        });
-    }
-
-
-
     public function toggleEstado(FormaPago $forma): RedirectResponse
     {
-        $forma->update(['activo' => !$forma->activo]);
+        $forma->update(['activo' => ! $forma->activo]);
 
         return back()->with('success', $forma->activo ? 'Forma de pago activada.' : 'Forma de pago desactivada.');
     }
@@ -70,10 +56,22 @@ class FormaPagoController extends Controller
         return back()->with('success', 'Forma de pago eliminada correctamente.');
     }
 
+    private function guardar(FormaPago $forma, array $datos): void
+    {
+        DB::transaction(function () use ($forma, $datos) {
+            $forma->fill(['nombre' => $datos['nombre']])->save();
+            $forma->cuotas()->delete();
+
+            foreach (array_values($datos['cuotas']) as $i => $cuota) {
+                $forma->cuotas()->create(['numero' => $i + 1, 'porcentaje' => $cuota['porcentaje']]);
+            }
+        });
+    }
+
     private function validar(Request $request, ?FormaPago $forma = null): array
     {
         $sumaCien = function (string $campo, mixed $cuotas, \Closure $fail) {
-            $total = collect($cuotas)->sum(fn($c) => (int) round((float) ($c['porcentaje'] ?? 0) * 100));
+            $total = collect($cuotas)->sum(fn ($c) => (int) round((float) ($c['porcentaje'] ?? 0) * 100));
 
             if ($total !== 10000) {
                 $fail('Los porcentajes deben sumar 100 %.');

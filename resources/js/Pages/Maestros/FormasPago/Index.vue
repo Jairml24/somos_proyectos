@@ -93,63 +93,96 @@
 
 <template>
     <AppLayout title="Formas de pago">
-        <div class="space-y-4">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-slate-500">{{ formas.length }} registradas</p>
             <VButton v-if="can('formas_pago.crear')" variant="success" class="inline-flex items-center gap-2" @click="abrirForm()">
                 <Plus :size="16" :stroke-width="2.5" />
                 Nueva forma de pago
             </VButton>
+        </div>
 
-            <p v-if="!formas.length" class="text-sm text-slate-500">No hay formas de pago registradas.</p>
+        <div v-if="!formas.length" class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+            Todavía no hay formas de pago.
+        </div>
 
-            <section v-for="f in formas" :key="f.id" class="rounded-2xl border border-slate-300 bg-white p-4 shadow-sm">
-                <header class="mb-3 flex flex-wrap items-center gap-3">
-                    <h2 class="text-lg font-bold text-slate-900">{{ f.nombre }}</h2>
-                    <span class="rounded-md bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">Cuotas: {{ f.cuotas.length }}</span>
-                    <span v-if="!f.activo" class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600">Inactivo</span>
-
-                    <div class="ml-auto flex gap-1">
-                        <button v-if="can('formas_pago.editar')" type="button" title="Editar" class="rounded-md p-1.5 text-primary-600 hover:bg-primary-50" @click="abrirForm(f)">
-                            <Pencil :size="16" />
-                        </button>
-                        <button v-if="can('formas_pago.estado')" type="button" :title="f.activo ? 'Desactivar' : 'Activar'" class="rounded-md p-1.5 hover:bg-slate-100" :class="f.activo ? 'text-amber-600' : 'text-emerald-600'" @click="pedir('estado', f)">
-                            <Power :size="16" />
-                        </button>
-                        <button v-if="can('formas_pago.eliminar')" type="button" title="Eliminar" class="rounded-md p-1.5 text-red-600 hover:bg-red-50" @click="pedir('eliminar', f)">
-                            <Trash2 :size="16" />
-                        </button>
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <article
+                v-for="f in formas"
+                :key="f.id"
+                class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+                :class="{ 'opacity-60': !f.activo }"
+            >
+                <header class="mb-4 flex items-start justify-between gap-3">
+                    <div>
+                        <h2 class="font-semibold text-slate-900">{{ f.nombre }}</h2>
+                        <p class="text-xs text-slate-500">{{ f.cuotas.length }} {{ f.cuotas.length === 1 ? "cuota" : "cuotas" }}</p>
                     </div>
+                    <span
+                        class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                        :class="f.activo ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'"
+                    >
+                        {{ f.activo ? "Activo" : "Inactivo" }}
+                    </span>
                 </header>
 
-                <table class="w-full text-sm">
-                    <thead class="bg-slate-100 text-left text-xs uppercase text-slate-700">
-                        <tr>
-                            <th class="px-4 py-2">Cuota</th>
-                            <th class="px-4 py-2">Porcentaje %</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="c in f.cuotas" :key="c.id" class="border-b border-slate-200">
-                            <td class="px-4 py-2">{{ c.numero }}</td>
-                            <td class="px-4 py-2">{{ Number(c.porcentaje) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
+                <!-- Barra de reparto -->
+                <div class="mb-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                        v-for="(c, i) in f.cuotas"
+                        :key="c.id"
+                        :class="i % 2 ? 'bg-primary-400' : 'bg-primary-600'"
+                        :style="{ width: `${c.porcentaje}%` }"
+                    />
+                </div>
+
+                <ul class="flex-1 divide-y divide-slate-100 text-sm">
+                    <li v-for="c in f.cuotas" :key="c.id" class="flex justify-between py-2">
+                        <span class="text-slate-600">Cuota {{ c.numero }}</span>
+                        <span class="font-semibold text-slate-900">{{ Number(c.porcentaje) }} %</span>
+                    </li>
+                    <li v-if="!f.cuotas.length" class="py-2 text-amber-600">Sin cuotas: edítala para asignarlas.</li>
+                </ul>
+
+                <footer class="mt-4 flex justify-end gap-1 border-t border-slate-100 pt-3">
+                    <button v-if="can('formas_pago.editar')" type="button" title="Editar" class="rounded-md p-2 text-primary-600 hover:bg-primary-50" @click="abrirForm(f)">
+                        <Pencil :size="16" />
+                    </button>
+                    <button v-if="can('formas_pago.estado')" type="button" :title="f.activo ? 'Desactivar' : 'Activar'" class="rounded-md p-2 hover:bg-slate-100" :class="f.activo ? 'text-amber-600' : 'text-emerald-600'" @click="pedir('estado', f)">
+                        <Power :size="16" />
+                    </button>
+                    <button v-if="can('formas_pago.eliminar')" type="button" title="Eliminar" class="rounded-md p-2 text-red-600 hover:bg-red-50" @click="pedir('eliminar', f)">
+                        <Trash2 :size="16" />
+                    </button>
+                </footer>
+            </article>
         </div>
 
         <VModal v-model="mostrarForm" :title="editando ? 'Editar forma de pago' : 'Nueva forma de pago'">
             <VForm id="form-forma" :key="formKey" class="space-y-4" @submit="guardar">
-                <VInput label="Forma de pago" name="nombre" rules="required|max:100" v-model="form.nombre" :server-error="form.errors.nombre" />
-                <VSelect label="Número de cuotas" name="numero_cuotas" rules="required" :options="opcionesCuotas" :model-value="form.cuotas.length" @update:model-value="cambiarCuotas" />
-
-                <div v-for="(c, i) in form.cuotas" :key="i" class="grid grid-cols-[80px_1fr] items-start gap-3">
-                    <span class="pt-9 text-sm font-medium text-gray-700">Cuota {{ i + 1 }}</span>
-                    <VInput label="Porcentaje %" :name="`porcentaje_${i}`" rules="required" v-model="c.porcentaje" :server-error="form.errors[`cuotas.${i}.porcentaje`]" />
+                <div class="grid gap-4 sm:grid-cols-[1fr_140px]">
+                    <VInput label="Forma de pago" name="nombre" rules="required|max:100" v-model="form.nombre" :server-error="form.errors.nombre" />
+                    <VSelect label="N.° de cuotas" name="numero_cuotas" rules="required" :options="opcionesCuotas" :model-value="form.cuotas.length" @update:model-value="cambiarCuotas" />
                 </div>
 
-                <p class="text-right text-sm font-semibold" :class="total === 100 ? 'text-emerald-600' : 'text-red-600'">
-                    Total: {{ total }} %
-                </p>
+                <div class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3">
+                    <VInput
+                        v-for="(c, i) in form.cuotas"
+                        :key="i"
+                        v-model="c.porcentaje"
+                        :label="`Cuota ${i + 1} (%)`"
+                        :name="`porcentaje_${i}`"
+                        rules="required"
+                        :server-error="form.errors[`cuotas.${i}.porcentaje`]"
+                    />
+                </div>
+
+                <div
+                    class="flex justify-between rounded-lg px-4 py-2 text-sm font-semibold"
+                    :class="total === 100 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'"
+                >
+                    <span>{{ total === 100 ? "Reparto completo" : "Debe sumar 100 %" }}</span>
+                    <span>{{ total }} %</span>
+                </div>
                 <p v-if="form.errors.cuotas" class="text-sm text-red-500">{{ form.errors.cuotas }}</p>
             </VForm>
 
