@@ -14,7 +14,7 @@ class ProfesionalController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Profesionales/Index', [
+        return Inertia::render('Maestros/Profesionales/Index', [
             'profesionales' => Profesional::orderBy('nombre')->get([
                 'id', 'tipo_documento', 'numero_documento', 'nombre', 'profesion',
                 'numero_colegiatura', 'telefono', 'email', 'activo',

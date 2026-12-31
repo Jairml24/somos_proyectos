@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Spatie\Permission\Models\Permission;
+use App\Models\Reunion;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -43,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn() => $request->session()->get('success'),
                 'error' => fn() => $request->session()->get('error'),
             ],
+            'avisos' => fn() => $this->avisos($user),
         ];
     }
 
@@ -62,5 +64,30 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $user->getAllPermissions()->pluck('name')->values()->all();
+    }
+    /** Reuniones de hoy (sin terminar) y de mañana. */
+    private function avisos($user): array
+    {
+        if (!$user || !$user->can('agenda.ver')) {
+            return [];
+        }
+
+        $hoy = now()->toDateString();
+
+        return Reunion::with('cliente:id,nombre')
+            ->whereDate('fecha', '>=', $hoy)
+            ->whereDate('fecha', '<=', now()->addDay()->toDateString())
+            ->where(fn($q) => $q->whereDate('fecha', '>', $hoy)->orWhereTime('hora_fin', '>', now()->format('H:i:s')))
+            ->orderBy('fecha')->orderBy('hora_inicio')
+            ->get()
+            ->map(fn(Reunion $r) => [
+                'id' => $r->id,
+                'titulo' => $r->titulo,
+                'cliente' => $r->cliente->nombre,
+                'fecha' => substr((string) $r->fecha, 0, 10),
+                'hora_inicio' => substr($r->hora_inicio, 0, 5),
+                'hora_fin' => substr($r->hora_fin, 0, 5),
+            ])
+            ->all();
     }
 }

@@ -9,10 +9,31 @@ class Reunion extends Model
 {
     protected $table = 'reunion';
 
-    protected $fillable = ['cliente_id', 'titulo', 'fecha', 'hora_inicio', 'hora_fin', 'lugar', 'apuntes'];
+    protected $fillable = [
+        'cliente_id',
+        'titulo',
+        'fecha',
+        'hora_inicio',
+        'hora_fin',
+        'modalidad',
+        'cobrado',
+        'ubicacion_id',
+        'lugar',
+        'apuntes',
+    ];
+
+    protected function casts(): array
+    {
+        return ['cobrado' => 'boolean'];
+    }
 
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
+    }
+
+    public function ubicacion(): BelongsTo
+    {
+        return $this->belongsTo(Ubicacion::class);
     }
 }

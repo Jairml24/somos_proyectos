@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Ubicacion extends Model
+{
+    public const REGIONES = [
+        'Amazonas',
+        'Áncash',
+        'Apurímac',
+        'Arequipa',
+        'Ayacucho',
+        'Cajamarca',
+        'Callao',
+        'Cusco',
+        'Huancavelica',
+        'Huánuco',
+        'Ica',
+        'Junín',
+        'La Libertad',
+        'Lambayeque',
+        'Lima',
+        'Loreto',
+        'Madre de Dios',
+        'Moquegua',
+        'Pasco',
+        'Piura',
+        'Puno',
+        'San Martín',
+        'Tacna',
+        'Tumbes',
+        'Ucayali',
+    ];
+
+    protected $table = 'ubicacion';
+
+    protected $fillable = ['region', 'provincia', 'distrito', 'activo'];
+
+    protected function casts(): array
+    {
+        return ['activo' => 'boolean'];
+    }
+}

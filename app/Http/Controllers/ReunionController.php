@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Cliente;
 use App\Models\Reunion;
+use App\Models\Ubicacion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,16 +17,20 @@ class ReunionController extends Controller
     public function index(): Response
     {
         return Inertia::render('Agenda/Index', [
-            'reuniones' => Reunion::with('cliente:id,nombre,telefono')
+            'reuniones' => Reunion::with('cliente:id,nombre,telefono', 'ubicacion')
                 ->orderBy('fecha')->orderBy('hora_inicio')->get()
-                ->map(fn (Reunion $r) => [
-                    ...$r->only('id', 'cliente_id', 'titulo', 'fecha', 'lugar', 'apuntes'),
+                ->map(fn(Reunion $r) => [
+                    ...$r->only('id', 'cliente_id', 'titulo', 'fecha', 'modalidad', 'cobrado', 'ubicacion_id', 'lugar', 'apuntes'),
                     'hora_inicio' => substr($r->hora_inicio, 0, 5),
                     'hora_fin' => substr($r->hora_fin, 0, 5),
-                    'clientes' => Cliente::orderBy('nombre')->get(['id', 'nombre', 'numero_documento', 'activo']),
+                    'cliente' => $r->cliente->nombre,
                     'telefono' => $r->cliente->telefono,
+                    'ubicacion' => $r->ubicacion
+                        ? "{$r->ubicacion->distrito}, {$r->ubicacion->provincia}, {$r->ubicacion->region}"
+                        : null,
                 ]),
-            'clientes' => Cliente::orderBy('nombre')->get(['id', 'nombre', 'activo']),
+            'clientes' => Cliente::orderBy('nombre')->get(['id', 'nombre', 'numero_documento', 'activo']),
+            'ubicaciones' => Ubicacion::orderBy('distrito')->get(),
         ]);
     }
 
@@ -57,21 +63,34 @@ class ReunionController extends Controller
             'fecha' => ['required', 'date_format:Y-m-d'],
             'hora_inicio' => ['required', 'date_format:H:i'],
             'hora_fin' => ['required', 'date_format:H:i', 'after:hora_inicio'],
-            'lugar' => ['nullable', 'string', 'max:150'],
+            'modalidad' => ['required', Rule::in(['virtual', 'estudio', 'fuera'])],
+            'cobrado' => ['nullable', 'required_if:modalidad,fuera', 'boolean'],
+            'ubicacion_id' => ['nullable', 'required_if:modalidad,fuera', 'exists:ubicacion,id'],
+            'lugar' => ['nullable', 'required_if:modalidad,fuera', 'string', 'max:150'],
             'apuntes' => ['nullable', 'string', 'max:2000'],
         ], [
             'hora_fin.after' => 'La hora de fin debe ser posterior a la de inicio.',
+            'cobrado.required_if' => 'Indica si la visita es cobrada.',
+            'ubicacion_id.required_if' => 'Elige la ubicación.',
+            'lugar.required_if' => 'Escribe la dirección exacta.',
         ], [
             'cliente_id' => 'cliente',
             'titulo' => 'asunto',
             'hora_inicio' => 'hora de inicio',
             'hora_fin' => 'hora de fin',
+            'ubicacion_id' => 'ubicación',
+            'lugar' => 'dirección',
         ]);
+
+        // Virtual y estudio no llevan cobro ni dirección
+        if ($datos['modalidad'] !== 'fuera') {
+            $datos = [...$datos, 'cobrado' => null, 'ubicacion_id' => null, 'lugar' => null];
+        }
 
         $cruce = Reunion::whereDate('fecha', $datos['fecha'])
             ->whereTime('hora_inicio', '<', $datos['hora_fin'])
             ->whereTime('hora_fin', '>', $datos['hora_inicio'])
-            ->when($reunion, fn ($q) => $q->whereKeyNot($reunion->id))
+            ->when($reunion, fn($q) => $q->whereKeyNot($reunion->id))
             ->exists();
 
         if ($cruce) {

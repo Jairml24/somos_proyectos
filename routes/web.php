@@ -9,6 +9,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\CanalCaptacionController;
 use App\Http\Controllers\ReunionController;
 use App\Http\Controllers\EmpresaController;
+use App\Http\Controllers\UbicacionController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -69,7 +70,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profesionales/{profesional}', [ProfesionalController::class, 'destroy'])
         ->name('profesionales.destroy')->middleware('can:profesionales.eliminar');
 
-    // Usuarios
+    Route::get('/ubicaciones', [UbicacionController::class, 'index'])->name('ubicaciones.index')->middleware('can:ubicaciones.ver');
+    Route::post('/ubicaciones', [UbicacionController::class, 'store'])->name('ubicaciones.store')->middleware('can:ubicaciones.crear');
+    Route::put('/ubicaciones/{ubicacion}', [UbicacionController::class, 'update'])->name('ubicaciones.update')->middleware('can:ubicaciones.editar');
+    Route::patch('/ubicaciones/{ubicacion}/estado', [UbicacionController::class, 'toggleEstado'])->name('ubicaciones.estado')->middleware('can:ubicaciones.estado');
+    Route::delete('/ubicaciones/{ubicacion}', [UbicacionController::class, 'destroy'])->name('ubicaciones.destroy')->middleware('can:ubicaciones.eliminar');
+    
+        // Usuarios
     Route::get('/usuarios', [UserController::class, 'index'])
         ->name('usuarios.index')->middleware('can:usuarios.ver');
     Route::post('/usuarios', [UserController::class, 'store'])

@@ -14,7 +14,7 @@ class ClienteController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Clientes/Index', [
+        return Inertia::render('Maestros/Clientes/Index', [
             'clientes' => Cliente::orderBy('nombre')->get([
                 'id', 'tipo_documento', 'numero_documento', 'nombre',
                 'telefono', 'email', 'direccion', 'activo',

@@ -14,7 +14,7 @@ class ProveedorController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Proveedores/Index', [
+        return Inertia::render('Maestros/Proveedores/Index', [
             'proveedores' => Proveedor::orderBy('nombre')->get([
                 'id', 'tipo_documento', 'numero_documento', 'nombre',
                 'contacto', 'telefono', 'email', 'direccion', 'activo',

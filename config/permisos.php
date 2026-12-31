@@ -10,6 +10,16 @@
  * La pantalla de Roles lee este archivo para mostrar las casillas agrupadas.
  */
 return [
+    'canales' => [
+        'etiqueta' => 'Canales de captación',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
     'clientes' => [
         'etiqueta' => 'Clientes',
         'permisos' => [
@@ -41,6 +51,11 @@ return [
             'estado' => 'Activar / desactivar',
             'eliminar' => 'Eliminar',
         ],
+    ],
+
+    'ubicaciones' => [
+        'etiqueta' => 'Ubicaciones',
+        'permisos' => ['ver' => 'Ver listado', 'crear' => 'Crear', 'editar' => 'Editar', 'estado' => 'Activar / desactivar', 'eliminar' => 'Eliminar'],
     ],
 
     'usuarios' => [

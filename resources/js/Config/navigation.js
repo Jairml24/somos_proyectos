@@ -16,6 +16,7 @@ export const navigation = [
             { label: "Canales de captación", route: "canales.index", permiso: "canales.ver" },
             { label: "Proveedores", route: "proveedores.index", permiso: "proveedores.ver" },
             { label: "Profesionales", route: "profesionales.index", permiso: "profesionales.ver" },
+            { label: "Ubicaciones", route: "ubicaciones.index", permiso: "ubicaciones.ver" },
         ],
     },
     { label: "Empresa", route: "empresa.index", icon: Building2, permiso: "empresa.ver" },

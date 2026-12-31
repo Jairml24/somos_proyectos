@@ -14,7 +14,7 @@ class CanalCaptacionController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('CanalesCaptacion/Index', [
+        return Inertia::render('Maestros/CanalesCaptacion/Index', [
             'canales' => CanalCaptacion::orderBy('nombre')->get(['id', 'nombre', 'activo']),
         ]);
     }

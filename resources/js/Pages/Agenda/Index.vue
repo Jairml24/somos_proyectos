@@ -1,11 +1,10 @@
 <script setup>
     import { computed, ref } from "vue";
     import { useForm } from "@inertiajs/vue3";
-    import { ChevronLeft, ChevronRight, Clock, MapPin, Plus } from "lucide-vue-next";
+    import { Building2, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Video } from "lucide-vue-next";
     import AppLayout from "@/Layouts/AppLayout.vue";
     import VButton from "@/Components/VButton.vue";
     import VInput from "@/Components/VInput.vue";
-    import VSelect from "@/Components/VSelect.vue";
     import VForm from "@/Components/VForm.vue";
     import VModal from "@/Components/VModal.vue";
     import VConfirm from "@/Components/VConfirm.vue";
@@ -16,11 +15,17 @@
     const props = defineProps({
         reuniones: { type: Array, required: true },
         clientes: { type: Array, required: true },
+        ubicaciones: { type: Array, required: true },
     });
 
     const { can } = usePermisos();
-    const mostrarCliente = ref(false);
 
+    const modalidades = [
+        { value: "virtual", label: "Virtual", icono: Video },
+        { value: "estudio", label: "En el estudio", icono: Building2 },
+        { value: "fuera", label: "Fuera", icono: MapPin },
+    ];
+    const modalidad = (valor) => modalidades.find((m) => m.value === valor) ?? modalidades[1];
 
     // Fecha local YYYY-MM-DD (toISOString cambiaría el día por la zona horaria)
     const iso = (d) =>
@@ -28,6 +33,7 @@
     const hoy = iso(new Date());
     const dia = (f) => f.slice(0, 10);
 
+    // ---------- Calendario ----------
     const mes = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
     const elegido = ref(hoy);
 
@@ -63,12 +69,22 @@
     }
 
     // ---------- Formulario ----------
-    const vacio = { cliente_id: "", titulo: "", fecha: "", hora_inicio: "09:00", hora_fin: "10:00", lugar: "", apuntes: "" };
+    const vacio = {
+        modalidad: "estudio",
+        cliente_id: "",
+        titulo: "",
+        fecha: "",
+        hora_inicio: "09:00",
+        hora_fin: "10:00",
+        cobrado: "",
+        ubicacion_id: "",
+        lugar: "",
+        apuntes: "",
+    };
     const form = useForm({ ...vacio });
     const mostrarForm = ref(false);
     const editando = ref(null);
     const formKey = ref(0);
-    const buscar = ref("");
 
     const opcionesCliente = computed(() =>
         props.clientes
@@ -76,14 +92,14 @@
             .map((c) => ({ value: c.id, label: c.nombre, detalle: c.numero_documento })),
     );
 
+    const opcionesUbicacion = computed(() =>
+        props.ubicaciones
+            .filter((u) => u.activo || u.id === form.ubicacion_id)
+            .map((u) => ({ value: u.id, label: u.distrito, detalle: `${u.provincia} · ${u.region}` })),
+    );
 
-    function clienteCreado(numero) {
-        const nuevo = props.clientes
-            .filter((c) => c.numero_documento === numero)
-            .sort((a, b) => b.id - a.id)[0];
-
-        if (nuevo) form.cliente_id = nuevo.id;
-    }
+    // Para mostrar provincia y región de lo elegido
+    const ubicacionElegida = computed(() => props.ubicaciones.find((u) => u.id === form.ubicacion_id));
 
     function abrirForm(r = null) {
         editando.value = r?.id ?? null;
@@ -92,7 +108,6 @@
         form.defaults(datos);
         form.reset();
         form.clearErrors();
-        buscar.value = "";
         formKey.value++;
         mostrarForm.value = true;
     }
@@ -109,6 +124,17 @@
 
         if (editando.value) form.put(route("agenda.update", editando.value), opciones);
         else form.post(route("agenda.store"), opciones);
+    }
+
+    // ---------- Cliente nuevo ----------
+    const mostrarCliente = ref(false);
+
+    function clienteCreado(numero) {
+        const nuevo = props.clientes
+            .filter((c) => c.numero_documento === numero)
+            .sort((a, b) => b.id - a.id)[0];
+
+        if (nuevo) form.cliente_id = nuevo.id;
     }
 
     // ---------- Eliminar ----------
@@ -196,7 +222,24 @@
                     </p>
                     <p class="mt-1 font-semibold text-slate-900">{{ r.titulo }}</p>
                     <p class="text-slate-600">{{ r.cliente }}<span v-if="r.telefono"> · {{ r.telefono }}</span></p>
-                    <p v-if="r.lugar" class="mt-1 flex items-center gap-1.5 text-slate-500"><MapPin :size="13" /> {{ r.lugar }}</p>
+
+                    <p class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                            <component :is="modalidad(r.modalidad).icono" :size="12" /> {{ modalidad(r.modalidad).label }}
+                        </span>
+                        <span
+                            v-if="r.modalidad === 'fuera'"
+                            class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                            :class="r.cobrado ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'"
+                        >
+                            {{ r.cobrado ? "Cobrado" : "No cobrado" }}
+                        </span>
+                    </p>
+                    <template v-if="r.modalidad === 'fuera'">
+                        <p v-if="r.lugar" class="mt-1 text-slate-600">{{ r.lugar }}</p>
+                        <p v-if="r.ubicacion" class="text-xs text-slate-500">{{ r.ubicacion }}</p>
+                    </template>
+
                     <p v-if="r.apuntes" class="mt-2 whitespace-pre-line text-slate-600">{{ r.apuntes }}</p>
                     <div class="mt-2 flex gap-3 text-xs font-semibold">
                         <button v-if="can('agenda.editar')" type="button" class="text-primary-700" @click="abrirForm(r)">Editar</button>
@@ -208,6 +251,47 @@
 
         <VModal v-model="mostrarForm" size="lg" :title="editando ? 'Editar reunión' : 'Agendar reunión'">
             <VForm id="form-reunion" :key="formKey" class="grid gap-4 sm:grid-cols-3" @submit="guardar">
+                <fieldset class="sm:col-span-3">
+                    <legend class="mb-1.5 text-sm font-medium text-gray-700">¿Dónde será la reunión?</legend>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label
+                            v-for="m in modalidades"
+                            :key="m.value"
+                            class="flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-3 text-center text-sm font-medium transition has-[:focus-visible]:ring-2"
+                            :class="form.modalidad === m.value ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-300 text-gray-600 hover:bg-gray-50'"
+                        >
+                            <input v-model="form.modalidad" type="radio" name="modalidad" :value="m.value" class="sr-only" />
+                            <component :is="m.icono" :size="20" />
+                            {{ m.label }}
+                        </label>
+                    </div>
+                    <span v-if="form.errors.modalidad" class="mt-1.5 block text-sm text-red-500">{{ form.errors.modalidad }}</span>
+                </fieldset>
+
+                <div v-if="form.modalidad === 'fuera'" class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-3">
+                    <fieldset>
+                        <legend class="mb-1.5 text-sm font-medium text-gray-700">¿La visita es cobrada?</legend>
+                        <div class="flex gap-6 text-sm text-gray-700">
+                            <label class="flex cursor-pointer items-center gap-2">
+                                <input v-model="form.cobrado" type="radio" name="cobrado" :value="true" /> Cobrado
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2">
+                                <input v-model="form.cobrado" type="radio" name="cobrado" :value="false" /> No cobrado
+                            </label>
+                        </div>
+                        <span v-if="form.errors.cobrado" class="mt-1.5 block text-sm text-red-500">{{ form.errors.cobrado }}</span>
+                    </fieldset>
+
+                    <div>
+                        <VBuscador label="Ubicación (distrito)" name="ubicacion_id" rules="required" placeholder="Escribe el distrito…" :options="opcionesUbicacion" v-model="form.ubicacion_id" :server-error="form.errors.ubicacion_id" />
+                        <p v-if="ubicacionElegida" class="mt-1.5 text-xs text-slate-500">
+                            Provincia: <b>{{ ubicacionElegida.provincia }}</b> · Región: <b>{{ ubicacionElegida.region }}</b>
+                        </p>
+                    </div>
+
+                    <VInput label="Dirección exacta" name="lugar" rules="required|max:150" v-model="form.lugar" :server-error="form.errors.lugar" />
+                </div>
+
                 <div class="flex items-start gap-2 sm:col-span-3">
                     <VBuscador class="min-w-0 flex-1" label="Cliente" name="cliente_id" rules="required" :options="opcionesCliente" v-model="form.cliente_id" :server-error="form.errors.cliente_id" />
                     <VButton v-if="can('clientes.crear')" variant="secondary" type="button" class="mt-[1.6rem] shrink-0" @click="mostrarCliente = true">
@@ -218,10 +302,9 @@
                 <VInput label="Fecha" name="fecha" type="date" rules="required" v-model="form.fecha" :server-error="form.errors.fecha" />
                 <VInput label="Desde" name="hora_inicio" type="time" rules="required" v-model="form.hora_inicio" :server-error="form.errors.hora_inicio" />
                 <VInput label="Hasta" name="hora_fin" type="time" rules="required" v-model="form.hora_fin" :server-error="form.errors.hora_fin" />
-                <VInput class="sm:col-span-3" label="Lugar (opcional)" name="lugar" rules="max:150" v-model="form.lugar" :server-error="form.errors.lugar" />
                 <label class="text-sm font-medium text-gray-700 sm:col-span-3">
                     Apuntes (¿de qué tratará?)
-                    <textarea v-model="form.apuntes" rows="4" maxlength="2000" class="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal"></textarea>
+                    <textarea v-model="form.apuntes" rows="4" maxlength="2000" class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal"></textarea>
                     <span v-if="form.errors.apuntes" class="text-red-500">{{ form.errors.apuntes }}</span>
                 </label>
             </VForm>
@@ -231,7 +314,9 @@
                 <VButton variant="success" type="submit" form="form-reunion" :disabled="form.processing">Guardar</VButton>
             </template>
         </VModal>
+
         <ClienteModal v-model="mostrarCliente" @creado="clienteCreado" />
+
         <VConfirm v-model="mostrarEliminar" title="Eliminar reunión" confirm-text="Eliminar" :loading="accion.processing" @confirm="eliminar">
             Se eliminará la reunión <span class="font-semibold">{{ seleccionada?.titulo }}</span>.
         </VConfirm>
