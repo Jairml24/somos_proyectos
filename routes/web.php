@@ -10,6 +10,9 @@ use App\Http\Controllers\CanalCaptacionController;
 use App\Http\Controllers\ReunionController;
 use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\UbicacionController;
+use App\Http\Controllers\TipoProyectoController;
+use App\Http\Controllers\TipoTerrenoController;
+use App\Http\Controllers\FormaPagoController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -70,13 +73,51 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profesionales/{profesional}', [ProfesionalController::class, 'destroy'])
         ->name('profesionales.destroy')->middleware('can:profesionales.eliminar');
 
+    
+    // Tipos de proyecto
+    Route::get('/tipos-proyecto', [TipoProyectoController::class, 'index'])
+        ->name('tipos_proyecto.index')->middleware('can:tipos_proyecto.ver');
+    Route::post('/tipos-proyecto', [TipoProyectoController::class, 'store'])
+        ->name('tipos_proyecto.store')->middleware('can:tipos_proyecto.crear');
+    Route::put('/tipos-proyecto/{tipo}', [TipoProyectoController::class, 'update'])
+        ->name('tipos_proyecto.update')->middleware('can:tipos_proyecto.editar');
+    Route::patch('/tipos-proyecto/{tipo}/estado', [TipoProyectoController::class, 'toggleEstado'])
+        ->name('tipos_proyecto.estado')->middleware('can:tipos_proyecto.estado');
+    Route::delete('/tipos-proyecto/{tipo}', [TipoProyectoController::class, 'destroy'])
+        ->name('tipos_proyecto.destroy')->middleware('can:tipos_proyecto.eliminar');
+
+    // Tipos de terreno
+    Route::get('/tipos-terreno', [TipoTerrenoController::class, 'index'])
+        ->name('tipos_terreno.index')->middleware('can:tipos_terreno.ver');
+    Route::post('/tipos-terreno', [TipoTerrenoController::class, 'store'])
+        ->name('tipos_terreno.store')->middleware('can:tipos_terreno.crear');
+    Route::put('/tipos-terreno/{terreno}', [TipoTerrenoController::class, 'update'])
+        ->name('tipos_terreno.update')->middleware('can:tipos_terreno.editar');
+    Route::patch('/tipos-terreno/{terreno}/estado', [TipoTerrenoController::class, 'toggleEstado'])
+        ->name('tipos_terreno.estado')->middleware('can:tipos_terreno.estado');
+    Route::delete('/tipos-terreno/{terreno}', [TipoTerrenoController::class, 'destroy'])
+        ->name('tipos_terreno.destroy')->middleware('can:tipos_terreno.eliminar');
+
+    // Formas de pago
+    Route::get('/formas-pago', [FormaPagoController::class, 'index'])
+        ->name('formas_pago.index')->middleware('can:formas_pago.ver');
+    Route::post('/formas-pago', [FormaPagoController::class, 'store'])
+        ->name('formas_pago.store')->middleware('can:formas_pago.crear');
+    Route::put('/formas-pago/{forma}', [FormaPagoController::class, 'update'])
+        ->name('formas_pago.update')->middleware('can:formas_pago.editar');
+    Route::patch('/formas-pago/{forma}/estado', [FormaPagoController::class, 'toggleEstado'])
+        ->name('formas_pago.estado')->middleware('can:formas_pago.estado');
+    Route::delete('/formas-pago/{forma}', [FormaPagoController::class, 'destroy'])
+        ->name('formas_pago.destroy')->middleware('can:formas_pago.eliminar');
+    
+    // Ubicaciones
     Route::get('/ubicaciones', [UbicacionController::class, 'index'])->name('ubicaciones.index')->middleware('can:ubicaciones.ver');
     Route::post('/ubicaciones', [UbicacionController::class, 'store'])->name('ubicaciones.store')->middleware('can:ubicaciones.crear');
     Route::put('/ubicaciones/{ubicacion}', [UbicacionController::class, 'update'])->name('ubicaciones.update')->middleware('can:ubicaciones.editar');
     Route::patch('/ubicaciones/{ubicacion}/estado', [UbicacionController::class, 'toggleEstado'])->name('ubicaciones.estado')->middleware('can:ubicaciones.estado');
     Route::delete('/ubicaciones/{ubicacion}', [UbicacionController::class, 'destroy'])->name('ubicaciones.destroy')->middleware('can:ubicaciones.eliminar');
     
-        // Usuarios
+    // Usuarios
     Route::get('/usuarios', [UserController::class, 'index'])
         ->name('usuarios.index')->middleware('can:usuarios.ver');
     Route::post('/usuarios', [UserController::class, 'store'])

@@ -27,6 +27,8 @@
     ];
     const modalidad = (valor) => modalidades.find((m) => m.value === valor) ?? modalidades[1];
 
+    const soles = (n) => new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(n);
+
     // Fecha local YYYY-MM-DD (toISOString cambiaría el día por la zona horaria)
     const iso = (d) =>
         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -77,6 +79,7 @@
         hora_inicio: "09:00",
         hora_fin: "10:00",
         cobrado: "",
+        monto: "",
         ubicacion_id: "",
         lugar: "",
         apuntes: "",
@@ -100,6 +103,13 @@
 
     // Para mostrar provincia y región de lo elegido
     const ubicacionElegida = computed(() => props.ubicaciones.find((u) => u.id === form.ubicacion_id));
+
+    // Solo números, un punto y máximo dos decimales
+    function escribirMonto(e) {
+        const limpio = e.target.value.replace(",", ".").replace(/[^\d.]/g, "");
+        form.monto = limpio.match(/^\d{0,8}(\.\d{0,2})?/)[0];
+        e.target.value = form.monto;
+    }
 
     function abrirForm(r = null) {
         editando.value = r?.id ?? null;
@@ -233,6 +243,7 @@
                             :class="r.cobrado ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'"
                         >
                             {{ r.cobrado ? "Cobrado" : "No cobrado" }}
+                            <template v-if="r.cobrado && r.monto"> · {{ soles(r.monto) }}</template>
                         </span>
                     </p>
                     <template v-if="r.modalidad === 'fuera'">
@@ -281,6 +292,24 @@
                         </div>
                         <span v-if="form.errors.cobrado" class="mt-1.5 block text-sm text-red-500">{{ form.errors.cobrado }}</span>
                     </fieldset>
+
+                    <div v-if="form.cobrado === true">
+                        <label for="monto" class="mb-1.5 block text-sm font-medium text-gray-700">Monto</label>
+                        <div class="relative sm:w-48">
+                            <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">S/</span>
+                            <input
+                                id="monto"
+                                type="text"
+                                inputmode="decimal"
+                                placeholder="0.00"
+                                :value="form.monto"
+                                class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-9 pr-3 text-right text-sm shadow-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                                :class="{ 'border-red-500': form.errors.monto }"
+                                @input="escribirMonto"
+                            />
+                        </div>
+                        <span v-if="form.errors.monto" class="mt-1.5 block text-sm text-red-500">{{ form.errors.monto }}</span>
+                    </div>
 
                     <div>
                         <VBuscador label="Ubicación (distrito)" name="ubicacion_id" rules="required" placeholder="Escribe el distrito…" :options="opcionesUbicacion" v-model="form.ubicacion_id" :server-error="form.errors.ubicacion_id" />

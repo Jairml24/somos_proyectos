@@ -19,8 +19,8 @@ class ReunionController extends Controller
         return Inertia::render('Agenda/Index', [
             'reuniones' => Reunion::with('cliente:id,nombre,telefono', 'ubicacion')
                 ->orderBy('fecha')->orderBy('hora_inicio')->get()
-                ->map(fn(Reunion $r) => [
-                    ...$r->only('id', 'cliente_id', 'titulo', 'fecha', 'modalidad', 'cobrado', 'ubicacion_id', 'lugar', 'apuntes'),
+                ->map(fn (Reunion $r) => [
+                    ...$r->only('id', 'cliente_id', 'titulo', 'fecha', 'modalidad', 'cobrado', 'monto', 'ubicacion_id', 'lugar', 'apuntes'),
                     'hora_inicio' => substr($r->hora_inicio, 0, 5),
                     'hora_fin' => substr($r->hora_fin, 0, 5),
                     'cliente' => $r->cliente->nombre,
@@ -57,6 +57,13 @@ class ReunionController extends Controller
 
     private function validar(Request $request, ?Reunion $reunion = null): array
     {
+        $llevaMonto = $request->input('modalidad') === 'fuera' && $request->boolean('cobrado');
+
+        // Si no corresponde cobro, se descarta lo que haya quedado escrito
+        if (! $llevaMonto) {
+            $request->merge(['monto' => null]);
+        }
+
         $datos = $request->validate([
             'cliente_id' => ['required', 'exists:cliente,id'],
             'titulo' => ['required', 'string', 'max:150'],
@@ -65,12 +72,16 @@ class ReunionController extends Controller
             'hora_fin' => ['required', 'date_format:H:i', 'after:hora_inicio'],
             'modalidad' => ['required', Rule::in(['virtual', 'estudio', 'fuera'])],
             'cobrado' => ['nullable', 'required_if:modalidad,fuera', 'boolean'],
+            'monto' => ['nullable', Rule::requiredIf($llevaMonto), 'numeric', 'decimal:0,2', 'gt:0', 'max:99999999.99'],
             'ubicacion_id' => ['nullable', 'required_if:modalidad,fuera', 'exists:ubicacion,id'],
             'lugar' => ['nullable', 'required_if:modalidad,fuera', 'string', 'max:150'],
             'apuntes' => ['nullable', 'string', 'max:2000'],
         ], [
             'hora_fin.after' => 'La hora de fin debe ser posterior a la de inicio.',
             'cobrado.required_if' => 'Indica si la visita es cobrada.',
+            'monto.required' => 'Escribe el monto.',
+            'monto.gt' => 'El monto debe ser mayor a cero.',
+            'monto.decimal' => 'El monto admite hasta dos decimales.',
             'ubicacion_id.required_if' => 'Elige la ubicación.',
             'lugar.required_if' => 'Escribe la dirección exacta.',
         ], [
@@ -90,7 +101,7 @@ class ReunionController extends Controller
         $cruce = Reunion::whereDate('fecha', $datos['fecha'])
             ->whereTime('hora_inicio', '<', $datos['hora_fin'])
             ->whereTime('hora_fin', '>', $datos['hora_inicio'])
-            ->when($reunion, fn($q) => $q->whereKeyNot($reunion->id))
+            ->when($reunion, fn ($q) => $q->whereKeyNot($reunion->id))
             ->exists();
 
         if ($cruce) {

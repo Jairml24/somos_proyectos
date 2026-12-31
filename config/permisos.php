@@ -58,6 +58,39 @@ return [
         'permisos' => ['ver' => 'Ver listado', 'crear' => 'Crear', 'editar' => 'Editar', 'estado' => 'Activar / desactivar', 'eliminar' => 'Eliminar'],
     ],
 
+     'tipos_proyecto' => [
+        'etiqueta' => 'Tipos de proyecto',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
+
+    'tipos_terreno' => [
+        'etiqueta' => 'Tipos de terreno',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
+
+    'formas_pago' => [
+        'etiqueta' => 'Formas de pago',
+        'permisos' => [
+            'ver' => 'Ver listado',
+            'crear' => 'Crear',
+            'editar' => 'Editar',
+            'estado' => 'Activar / desactivar',
+            'eliminar' => 'Eliminar',
+        ],
+    ],
+
     'usuarios' => [
         'etiqueta' => 'Usuarios',
         'permisos' => [
