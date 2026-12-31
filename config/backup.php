@@ -1,4 +1,3 @@
-
 <?php
 
 use Spatie\Backup\Notifications\Notifiable;
@@ -11,13 +10,12 @@ use Spatie\Backup\Notifications\Notifications\UnhealthyBackupWasFoundNotificatio
 use Spatie\Backup\Tasks\Cleanup\Strategies\DefaultStrategy;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes;
-use Spatie\DbDumper\Compressors\GzipCompressor;
 
 return [
 
     'backup' => [
 
-        'name' => env('APP_NAME', 'laravel-backup'),
+        'name' => 'backups',
 
         'source' => [
             'files' => [
@@ -40,8 +38,8 @@ return [
             ],
         ],
 
-        // Comprimir el volcado SQL.
-        'database_dump_compressor' => GzipCompressor::class,
+        // Sin gzip: el ZIP ya comprime el respaldo.
+        'database_dump_compressor' => null,
 
         'database_dump_file_timestamp_format' => 'Y-m-d-H-i-s',
 
@@ -52,11 +50,11 @@ return [
         'destination' => [
             'compression_method' => ZipArchive::CM_DEFAULT,
             'compression_level' => 9,
-            'filename_prefix' => '',
+            'filename_prefix' => 'bk_',
 
             // Almacenamiento local privado.
             'disks' => [
-                'local',
+                'backups',
             ],
 
             'continue_on_failure' => false,
@@ -117,8 +115,10 @@ return [
 
     'monitor_backups' => [
         [
-            'name' => env('APP_NAME', 'laravel-backup'),
-            'disks' => ['local'],
+            'name' => 'backups',
+            'disks' => [
+                'backups',
+            ],
 
             'health_checks' => [
                 MaximumAgeInDays::class => 1,

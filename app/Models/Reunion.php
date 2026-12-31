@@ -11,7 +11,7 @@ class Reunion extends Model
 
     protected $fillable = [
         'cliente_id', 'titulo', 'fecha', 'hora_inicio', 'hora_fin',
-        'modalidad', 'cobrado', 'monto', 'ubicacion_id', 'lugar', 'apuntes',
+        'modalidad', 'cobrado', 'monto', 'ubicacion_id', 'lugar', 'apuntes','estado', 'motivo',
     ];
 
     protected function casts(): array

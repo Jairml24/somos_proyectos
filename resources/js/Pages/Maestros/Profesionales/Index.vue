@@ -11,6 +11,7 @@
     import VTable from "@/Components/VTable.vue";
     import VConfirm from "@/Components/VConfirm.vue";
     import { usePermisos } from "@/composables/usePermisos";
+    import { useBuscarDni } from "@/composables/useBuscarDni";
 
     const props = defineProps({
         profesionales: { type: Array, required: true },
@@ -69,6 +70,7 @@
     };
 
     const form = useForm({ ...vacio });
+    const { mensaje: mensajeDni } = useBuscarDni(form); // solo actúa con tipo DNI
     const mostrarForm = ref(false);
     const editando = ref(null); // id del profesional; null = nuevo
     const formKey = ref(0);     // al cambiar se limpia la validación
@@ -158,15 +160,18 @@
                     v-model="form.tipo_documento"
                     :server-error="form.errors.tipo_documento"
                 />
-                <VInput
-                    label="Número de documento"
-                    name="numero_documento"
-                    :rules="esDni ? 'required|digits:8' : 'required'"
-                    :solo-numeros="esDni"
-                    :maxlength="esDni ? 8 : 12"
-                    v-model="form.numero_documento"
-                    :server-error="form.errors.numero_documento"
-                />
+                <div>
+                    <VInput
+                        label="Número de documento"
+                        name="numero_documento"
+                        :rules="esDni ? 'required|digits:8' : 'required'"
+                        :solo-numeros="esDni"
+                        :maxlength="esDni ? 8 : 12"
+                        v-model="form.numero_documento"
+                        :server-error="form.errors.numero_documento"
+                    />
+                    <p v-if="mensajeDni" class="mt-1 text-xs text-slate-500">{{ mensajeDni }}</p>
+                </div>
                 <VInput
                     class="sm:col-span-2"
                     label="Nombres y apellidos"

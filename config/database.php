@@ -65,6 +65,10 @@ return [
             'dump' => [
                 'dump_binary_path' => 'C:/laragon/bin/mysql/mysql-8.0.30-winx64/bin/',
                 'timeout' => 300,
+                'mysql_gtid_purged' => 'OFF',     
+                'use_single_transaction' => true,
+                'use_quick' => true,
+                'include_routines' => true,
             ],
         ],
 

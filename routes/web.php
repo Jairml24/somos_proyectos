@@ -14,6 +14,7 @@ use App\Http\Controllers\TipoProyectoController;
 use App\Http\Controllers\TipoTerrenoController;
 use App\Http\Controllers\FormaPagoController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\ReniecController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -149,6 +150,8 @@ Route::middleware('auth')->group(function () {
         ->name('agenda.update')->middleware('can:agenda.editar');
     Route::delete('/agenda/{reunion}', [ReunionController::class, 'destroy'])
         ->name('agenda.destroy')->middleware('can:agenda.eliminar');
+        Route::patch('/agenda/{reunion}/estado', [ReunionController::class, 'cambiarEstado'])
+        ->name('agenda.estado')->middleware('can:agenda.editar');
 
       // Empresa
     Route::get('/empresa', [EmpresaController::class, 'index'])
@@ -172,6 +175,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/backups/{filename}', [BackupController::class, 'destroy'])
         ->where('filename', '[A-Za-z0-9._-]+')
         ->name('backups.destroy')->middleware('can:backups.eliminar');
+
+
+   //busqueda RENIEC
+   Route::get('/reniec/{dni}', [ReniecController::class, 'buscar'])
+        ->where('dni', '[0-9]{8}')->middleware('throttle:30,1')->name('reniec.buscar');
 });
 
 require __DIR__ . '/auth.php';

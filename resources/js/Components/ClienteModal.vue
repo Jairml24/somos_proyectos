@@ -6,6 +6,7 @@
     import VSelect from "@/Components/VSelect.vue";
     import VForm from "@/Components/VForm.vue";
     import VModal from "@/Components/VModal.vue";
+    import { useBuscarDni } from "@/composables/useBuscarDni";
 
     const props = defineProps({
         modelValue: { type: Boolean, default: false },
@@ -27,6 +28,8 @@
         email: "",
         direccion: "",
     });
+
+    const { mensaje: mensajeDni } = useBuscarDni(form); // solo actúa con tipo DNI
 
     const formKey = ref(0);
     const digitos = computed(() => ({ DNI: 8, RUC: 11 })[form.tipo_documento]);
@@ -58,15 +61,18 @@
     <VModal :model-value="modelValue" size="lg" title="Nuevo cliente" @update:model-value="emit('update:modelValue', $event)">
         <VForm id="form-cliente-rapido" :key="formKey" class="grid gap-4 sm:grid-cols-2" @submit="guardar">
             <VSelect label="Tipo de documento" name="tipo_documento" rules="required" :options="tiposDocumento" v-model="form.tipo_documento" :server-error="form.errors.tipo_documento" />
-            <VInput
-                label="Número de documento"
-                name="numero_documento"
-                :rules="digitos ? `required|digits:${digitos}` : 'required'"
-                :solo-numeros="!!digitos"
-                :maxlength="digitos ?? 12"
-                v-model="form.numero_documento"
-                :server-error="form.errors.numero_documento"
-            />
+            <div>
+                <VInput
+                    label="Número de documento"
+                    name="numero_documento"
+                    :rules="digitos ? `required|digits:${digitos}` : 'required'"
+                    :solo-numeros="!!digitos"
+                    :maxlength="digitos ?? 12"
+                    v-model="form.numero_documento"
+                    :server-error="form.errors.numero_documento"
+                />
+                <p v-if="mensajeDni" class="mt-1 text-xs text-slate-500">{{ mensajeDni }}</p>
+            </div>
             <VInput class="sm:col-span-2" label="Nombre o razón social" name="nombre" rules="required|max:200" v-model="form.nombre" :server-error="form.errors.nombre" />
             <VInput label="Teléfono (opcional)" name="telefono" rules="digits:9" solo-numeros :maxlength="9" v-model="form.telefono" :server-error="form.errors.telefono" />
             <VInput label="Correo (opcional)" name="email" type="email" rules="email" v-model="form.email" :server-error="form.errors.email" />

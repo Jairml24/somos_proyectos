@@ -20,7 +20,7 @@ class ReunionController extends Controller
             'reuniones' => Reunion::with('cliente:id,nombre,telefono', 'ubicacion')
                 ->orderBy('fecha')->orderBy('hora_inicio')->get()
                 ->map(fn (Reunion $r) => [
-                    ...$r->only('id', 'cliente_id', 'titulo', 'fecha', 'modalidad', 'cobrado', 'monto', 'ubicacion_id', 'lugar', 'apuntes'),
+                    ...$r->only('id', 'cliente_id', 'titulo', 'fecha', 'modalidad', 'cobrado', 'monto', 'ubicacion_id', 'lugar', 'apuntes', 'estado', 'motivo'),
                     'hora_inicio' => substr($r->hora_inicio, 0, 5),
                     'hora_fin' => substr($r->hora_fin, 0, 5),
                     'cliente' => $r->cliente->nombre,
@@ -48,11 +48,44 @@ class ReunionController extends Controller
         return back()->with('success', 'Reunión actualizada.');
     }
 
+    public function cambiarEstado(Request $request, Reunion $reunion): RedirectResponse
+    {
+        $datos = $request->validate([
+            'estado' => ['required', Rule::in(['programada', 'realizada', 'anulada'])],
+            'motivo' => ['nullable', 'required_if:estado,anulada', 'string', 'max:255'],
+        ], [
+            'motivo.required_if' => 'Escribe el motivo de la anulación.',
+        ]);
+
+        // Al recuperar una anulada, su horario puede estar ocupado
+        if ($reunion->estado === 'anulada' && $datos['estado'] !== 'anulada'
+            && $this->hayCruce($reunion->fecha, $reunion->hora_inicio, $reunion->hora_fin, $reunion->id)) {
+            return back()->with('error', 'Ese horario ya está ocupado por otra reunión.');
+        }
+
+        $reunion->update([
+            'estado' => $datos['estado'],
+            'motivo' => $datos['estado'] === 'programada' ? null : ($datos['motivo'] ?? null),
+        ]);
+
+        return back()->with('success', 'Estado actualizado.');
+    }
+
     public function destroy(Reunion $reunion): RedirectResponse
     {
         $reunion->delete();
 
         return back()->with('success', 'Reunión eliminada.');
+    }
+
+    private function hayCruce(string $fecha, string $inicio, string $fin, ?int $ignorar = null): bool
+    {
+        return Reunion::whereDate('fecha', $fecha)
+            ->where('estado', '!=', 'anulada')
+            ->whereTime('hora_inicio', '<', $fin)
+            ->whereTime('hora_fin', '>', $inicio)
+            ->when($ignorar, fn ($q) => $q->whereKeyNot($ignorar))
+            ->exists();
     }
 
     private function validar(Request $request, ?Reunion $reunion = null): array
@@ -98,13 +131,8 @@ class ReunionController extends Controller
             $datos = [...$datos, 'cobrado' => null, 'ubicacion_id' => null, 'lugar' => null];
         }
 
-        $cruce = Reunion::whereDate('fecha', $datos['fecha'])
-            ->whereTime('hora_inicio', '<', $datos['hora_fin'])
-            ->whereTime('hora_fin', '>', $datos['hora_inicio'])
-            ->when($reunion, fn ($q) => $q->whereKeyNot($reunion->id))
-            ->exists();
-
-        if ($cruce) {
+        if ($reunion?->estado !== 'anulada'
+            && $this->hayCruce($datos['fecha'], $datos['hora_inicio'], $datos['hora_fin'], $reunion?->id)) {
             throw ValidationException::withMessages(['hora_inicio' => 'Ya hay una reunión en ese horario.']);
         }
 

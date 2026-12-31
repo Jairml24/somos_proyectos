@@ -10,6 +10,7 @@
     import VConfirm from "@/Components/VConfirm.vue";
     import VBuscador from "@/Components/VBuscador.vue";
     import ClienteModal from "@/Components/ClienteModal.vue";
+    import ReunionEstado from "@/Components/ReunionEstado.vue";
     import { usePermisos } from "@/composables/usePermisos";
 
     const props = defineProps({
@@ -207,7 +208,12 @@
                         <span
                             v-for="r in (porDia[c.fecha] ?? []).slice(0, 2)"
                             :key="r.id"
-                            class="truncate rounded-md bg-primary-50 px-1.5 py-0.5 text-[11px] font-medium text-primary-700"
+                            class="truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium"
+                            :class="{
+                                'bg-primary-50 text-primary-700': r.estado === 'programada',
+                                'bg-emerald-50 text-emerald-700': r.estado === 'realizada',
+                                'bg-slate-100 text-slate-400 line-through': r.estado === 'anulada',
+                            }"
                         >
                             {{ r.hora_inicio }} <span class="hidden sm:inline">{{ r.cliente }}</span>
                         </span>
@@ -252,6 +258,7 @@
                     </template>
 
                     <p v-if="r.apuntes" class="mt-2 whitespace-pre-line text-slate-600">{{ r.apuntes }}</p>
+                    <ReunionEstado :reunion="r" />
                     <div class="mt-2 flex gap-3 text-xs font-semibold">
                         <button v-if="can('agenda.editar')" type="button" class="text-primary-700" @click="abrirForm(r)">Editar</button>
                         <button v-if="can('agenda.eliminar')" type="button" class="text-red-600" @click="pedirEliminar(r)">Eliminar</button>

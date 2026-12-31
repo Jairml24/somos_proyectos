@@ -1,13 +1,13 @@
 <script setup>
     // Celda de "Acciones" de VTable. No se usa directamente: lo carga VTable.
     import { computed } from 'vue'
-    import { Pencil, Trash2, Eye, Power ,Ban, CheckCircle2} from 'lucide-vue-next'
+    import { Pencil, Trash2, Eye, Power, Download } from 'lucide-vue-next'
 
     const props = defineProps({
         params: { type: Object, required: true },
     })
 
-    const iconos = { editar: Pencil, eliminar: Trash2, ver: Eye, estado: Power }
+    const iconos = { editar: Pencil, eliminar: Trash2, ver: Eye, estado: Power, descargar: Download }
 
     const colores = {
         primary: 'text-primary-600 hover:bg-primary-50',
